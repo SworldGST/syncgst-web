@@ -1428,7 +1428,7 @@
                 const errorText = result.response || result.error || "";
                 const missingLedgerMatch = errorText.match(/Ledger '.*?' does not exist/i);
                 if (missingLedgerMatch) {
-                    document.getElementById("statusLog").innerHTML = `❌ [LEDGER ERROR] ${missingLedgerMatch[0]}.<br>Please correct the name in the portal.`;
+                    document.getElementById("statusLog").innerHTML = `❌ [LEDGER ERROR] ${escapeHtmlAttr(missingLedgerMatch[0])}.<br>Please correct the name in the portal.`;
                     alert(`Tally Error: ${missingLedgerMatch[0]}!\n\nPlease check your spelling in the portal input boxes and make sure the ledger is already created in Tally.`);
                 } else {
                     document.getElementById("statusLog").innerHTML = `❌ [REJECTED] Tally rejected the payload.<br>Check terminal for details.`;
@@ -1755,7 +1755,7 @@
                 });
                 const xmlData = await xmlRes.json();
                 if (!xmlRes.ok) {
-                    document.getElementById("statusLog").innerHTML = `❌ [ERROR] ${xmlData.detail || "Failed to generate XML."}`;
+                    document.getElementById("statusLog").innerHTML = `❌ [ERROR] ${escapeHtmlAttr(xmlData.detail || "Failed to generate XML.")}`;
                     return alert(xmlData.detail || "Failed to generate Bank XML.");
                 }
 
@@ -1854,7 +1854,7 @@
 
         if (xmlData) {
             const fmtLabel = xmlData.bank_format ? ` (${xmlData.bank_format})` : "";
-            document.getElementById("statusLog").innerHTML = `[PARSED] Extracted ${xmlData.voucher_count} Bank Vouchers${fmtLabel}. Opened live preview.`;
+            document.getElementById("statusLog").innerHTML = `[PARSED] Extracted ${xmlData.voucher_count} Bank Vouchers${escapeHtmlAttr(fmtLabel)}. Opened live preview.`;
             openBankPdfPreviewModal(xmlData, bankName, suspenseName);
         }
     }
@@ -3397,7 +3397,7 @@
         });
 
         let existingItemUnits = {};
-        document.getElementById("statusLog").innerHTML = `[CHECK] Reading existing Stock Item units from local Tally (Port ${port})...`;
+        document.getElementById("statusLog").innerHTML = `[CHECK] Reading existing Stock Item units from local Tally (Port ${escapeHtmlAttr(port)})...`;
         try {
             const lookup = await fetchTallyExistingStockUnits(port, neededItemNames);
             existingItemUnits = lookup.matchedUnits || {};
@@ -3437,7 +3437,7 @@
             });
             const xmlData = await xmlRes.json();
             if (!xmlRes.ok) {
-                document.getElementById("statusLog").innerHTML += `<br><span class="text-red-400">❌ [ERROR] ${xmlData.detail || "XML generation failed."}</span>`;
+                document.getElementById("statusLog").innerHTML += `<br><span class="text-red-400">❌ [ERROR] ${escapeHtmlAttr(xmlData.detail || "XML generation failed.")}</span>`;
                 return alert(xmlData.detail || "Failed to generate Purchase XML.");
             }
 
@@ -3462,7 +3462,7 @@
                     if (hasErrors) {
                         const lineErrorMatch = (result.response || "").match(/<LINEERROR>(.*?)<\/LINEERROR>/i);
                         const errDetail = lineErrorMatch ? lineErrorMatch[1] : (result.response || "Check Tally exception reports.");
-                        document.getElementById("statusLog").innerHTML += `<br><span class="text-red-400">❌ [TALLY ERROR] ${errDetail}</span>`;
+                        document.getElementById("statusLog").innerHTML += `<br><span class="text-red-400">❌ [TALLY ERROR] ${escapeHtmlAttr(errDetail)}</span>`;
                         alert(`Tally reported errors during import: ${errDetail}`);
                     } else {
                         document.getElementById("statusLog").innerHTML += `<br><span class="text-emerald-400">✅ [SUCCESS] ${xmlData.voucher_count} Purchase Voucher(s) Injected to Tally!</span>`;
@@ -3472,7 +3472,7 @@
                         alert(`Successfully injected ${xmlData.voucher_count} purchase voucher(s) into Tally!${skipNote}`);
                     }
                 } else {
-                    document.getElementById("statusLog").innerHTML += `<br><span class="text-red-400">❌ [REJECTED] Tally Error: ${result.response || result.error}</span>`;
+                    document.getElementById("statusLog").innerHTML += `<br><span class="text-red-400">❌ [REJECTED] Tally Error: ${escapeHtmlAttr(result.response || result.error)}</span>`;
                     alert("Tally rejected the import. Ensure Tally is open on the correct port and no dialog boxes are active.");
                 }
             } catch (bridgeErr) {
@@ -3480,7 +3480,7 @@
                 alert("Bridge Offline. Please run the SyncGST Desktop Connector.");
             }
         } catch (err) {
-            document.getElementById("statusLog").innerHTML += `<br><span class="text-red-400">❌ [ERROR] ${err.message}</span>`;
+            document.getElementById("statusLog").innerHTML += `<br><span class="text-red-400">❌ [ERROR] ${escapeHtmlAttr(err.message)}</span>`;
             alert(`Error: ${err.message}`);
         }
     }
@@ -3512,7 +3512,7 @@
         const drop = document.getElementById("buyerGstin");
         drop.innerHTML = '<option value="">-- Select a registered client --</option>';
         (data.clients || []).forEach(c => {
-            drop.innerHTML += `<option value="${c.gstin}">${c.party_name} (${c.gstin})</option>`;
+            drop.innerHTML += `<option value="${escapeHtmlAttr(c.gstin)}">${escapeHtmlAttr(c.party_name)} (${escapeHtmlAttr(c.gstin)})</option>`;
         });
 
         const listDiv = document.getElementById("licenseList");
@@ -3522,7 +3522,7 @@
             listDiv.innerHTML = '<div class="locked-row p-4 rounded-2xl text-center text-gray-400 text-xs">No clients registered.</div>'; 
         } else {
           data.clients.forEach(c => {
-            listDiv.innerHTML += `<div class="locked-row p-3 rounded-xl flex justify-between items-center"><div><p class="text-sm font-bold text-gray-800">${c.party_name}</p><p class="text-xs text-gray-500 font-mono">${c.gstin}</p></div><span class="text-[10px] uppercase font-bold text-red-600 bg-red-50 px-2 py-1 rounded">Locked</span></div>`;
+            listDiv.innerHTML += `<div class="locked-row p-3 rounded-xl flex justify-between items-center"><div><p class="text-sm font-bold text-gray-800">${escapeHtmlAttr(c.party_name)}</p><p class="text-xs text-gray-500 font-mono">${escapeHtmlAttr(c.gstin)}</p></div><span class="text-[10px] uppercase font-bold text-red-600 bg-red-50 px-2 py-1 rounded">Locked</span></div>`;
           });
         }
 
@@ -3619,7 +3619,7 @@
                     <option value="default" ${!isCustom ? 'selected' : ''}>Default: ${config.default}</option>
                     <option value="custom" ${isCustom ? 'selected' : ''}>Custom Ledger</option>
                 </select>
-                <input type="text" id="cust_${key}" value="${isCustom ? savedVal : ''}" placeholder="Exact Tally Ledger Name" class="${isCustom ? 'block' : 'hidden'} input-glass w-full px-2 py-1.5 rounded-lg text-sm font-semibold" />
+                <input type="text" id="cust_${escapeHtmlAttr(key)}" value="${isCustom ? escapeHtmlAttr(savedVal) : ''}" placeholder="Exact Tally Ledger Name" class="${isCustom ? 'block' : 'hidden'} input-glass w-full px-2 py-1.5 rounded-lg text-sm font-semibold" />
             </div>
         `;
       }
@@ -3652,14 +3652,16 @@
     function openGstPopup() {
       const bg = document.getElementById("buyerGstin").value;
       if (!bg) return alert("Security Check: Select a registered client license first.");
-      document.getElementById("statusLog").innerHTML = `[AUTH] Handshake started for <b>${bg}</b>.<br>Click the Bookmarklet in the GST Tab.`;
+      document.getElementById("statusLog").innerHTML = `[AUTH] Handshake started for <b>${escapeHtmlAttr(bg)}</b>.<br>Click the Bookmarklet in the GST Tab.`;
       gstWindow = window.open("https://services.gst.gov.in/services/login", "_blank");
     }
 
     // --- 1. GSTR-2B TO TALLY (SERVER-SIDE XML) ---
+    const ALLOWED_GST_ORIGIN_RE = /^https:\/\/([a-z0-9-]+\.)*gst\.gov\.in$/i;
     window.addEventListener("message", async (event) => {
+      if (!ALLOWED_GST_ORIGIN_RE.test(event.origin || "")) return;
       if (event.data && event.data.type === "GSTR2B_INIT") { 
-          event.source.postMessage({ type: "GSTR2B_AUTH", gstin: document.getElementById("buyerGstin").value }, "*"); 
+          event.source.postMessage({ type: "GSTR2B_AUTH", gstin: document.getElementById("buyerGstin").value }, event.origin); 
       }
       
       if (event.data && event.data.type === "GSTR2B_PAYLOAD_HTML") {
@@ -3696,7 +3698,7 @@
           
           const xmlData = await xmlRes.json();
           if (!xmlRes.ok) {
-              document.getElementById("statusLog").innerHTML = `❌ [ERROR] Server processing failed: ${xmlData.detail || 'Unknown error'}`;
+              document.getElementById("statusLog").innerHTML = `❌ [ERROR] Server processing failed: ${escapeHtmlAttr(xmlData.detail || 'Unknown error')}`;
               return alert("Server processing failed: " + (xmlData.detail || "Unknown error"));
           }
 
@@ -3716,16 +3718,16 @@
               });
               const result = await bridgeRes.json();
               if (result.success) {
-                  document.getElementById("statusLog").innerHTML = `✅ [DONE] Success! ${xmlData.voucher_count} Vouchers Injected.<br>Check Tally Day Book (Port ${port}).`;
+                  document.getElementById("statusLog").innerHTML = `✅ [DONE] Success! ${xmlData.voucher_count} Vouchers Injected.<br>Check Tally Day Book (Port ${escapeHtmlAttr(port)}).`;
               } else {
-                  document.getElementById("statusLog").innerHTML = `❌ [REJECTED] Tally rejected the payload.<br>Response: ${result.response || result.error}`;
+                  document.getElementById("statusLog").innerHTML = `❌ [REJECTED] Tally rejected the payload.<br>Response: ${escapeHtmlAttr(result.response || result.error)}`;
               }
           } catch (bridgeErr) {
               document.getElementById("statusLog").innerHTML = `❌ [BRIDGE OFFLINE] Ensure Desktop Connector is running on your computer.`;
           }
 
         } catch (error) { 
-            document.getElementById("statusLog").innerHTML = `❌ [ERROR] Processing failed: ${error.message}`; 
+            document.getElementById("statusLog").innerHTML = `❌ [ERROR] Processing failed: ${escapeHtmlAttr(error.message)}`; 
         }
       }
     });
