@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sync GST | Smart Tally &amp; GST Import Tool — GSTR-2B, Bank PDF, Purchase PDF &amp; URD/UPI Sales</title>
+    <meta name="description" content="Automate Tally ERP 9 &amp; Prime entries with SyncGST. Tax-slab wise GSTR-2B importer, PDF &amp; Excel Bank Statement injector with live preview, Item-Wise PDF &amp; E-Invoice purchase importer, and Day-Wise Cash &amp; URD/UPI Sales Generator. No TSS required.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .gradient-text {
+            background: linear-gradient(90deg, #2563eb, #0d9488);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero-bg {
+            background:
+                radial-gradient(at 90% 10%, rgba(196, 181, 253, 0.28) 0px, transparent 50%),
+                radial-gradient(at 10% 90%, rgba(153, 246, 228, 0.30) 0px, transparent 50%),
+                radial-gradient(at 50% 0%, rgba(191, 219, 254, 0.35) 0px, transparent 55%),
+                #ffffff;
+        }
+        .dash-canvas-bg {
+            background:
+                radial-gradient(at 100% 0%, rgba(186, 230, 253, 0.60) 0px, transparent 55%),
+                radial-gradient(at 0% 100%, rgba(204, 251, 241, 0.45) 0px, transparent 55%),
+                linear-gradient(145deg, rgba(255, 255, 255, 0.97) 0%, rgba(240, 249, 255, 0.95) 55%, rgba(224, 242, 254, 0.93) 100%);
+            backdrop-filter: blur(18px);
+            box-shadow: 0 24px 50px -14px rgba(14, 116, 144, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+        }
+        @keyframes flowDash {
+            to { stroke-dashoffset: -28; }
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            70% { transform: scale(1.18); opacity: 0; }
+            100% { transform: scale(1.18); opacity: 0; }
+        }
+        @keyframes barGrow {
+            0% { transform: scaleX(0.15); }
+            100% { transform: scaleX(1); }
+        }
+        .flow-line {
+            stroke-dasharray: 6 8;
+            animation: flowDash 1.4s linear infinite;
+        }
+        .flow-line-slow {
+            stroke-dasharray: 5 9;
+            animation: flowDash 2.1s linear infinite;
+        }
+        .float-slow { animation: floatSlow 4.5s ease-in-out infinite; }
+        .pulse-ring { animation: pulseRing 2.2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+        .bar-grow { transform-origin: left; animation: barGrow 0.9s ease-out forwards; }
+        .stage-panel { transition: opacity 0.35s ease, transform 0.35s ease; }
+    </style>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Do I need an active TSS license to use SyncGST with Tally?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. SyncGST works natively with Tally Prime and Tally ERP 9 without requiring an active Tally Software Services (TSS) subscription."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does SyncGST store my client or accounting data on its servers?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. SyncGST follows a strict zero-data-storage policy. Your PDFs, Excel sheets, and JSON files are processed in memory in real time and immediately discarded."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the difference between the GSTR-2B Importer and the Item-Wise Purchase Importer?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The GSTR-2B Importer creates accounting-only Purchase vouchers segregated by tax slabs (0%, 5%, 12%, 18%, and 28%). For stock and HSN item-wise inventory entries, use the Item-Wise Purchase Importer which supports both NIC Signed E-Invoice JSON files and digital PDF purchase bills."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which banks are supported by the PDF Bank Statement Injector (Beta)?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The Bank Statement Injector supports both our universal Excel template and digital bank statement PDFs (Beta) from SBI, PNB, HDFC, IOB, Bank of Maharashtra, UCO, Bank of Baroda, IDBI, Canara Bank, and ICICI. It unlocks password-protected PDFs, opens a live editable preview, and posts entries to your Suspense Ledger so you can assign them to the right ledgers in Tally later."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does the PDF Bill Item-Wise Purchase Entry work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Upload digital text-based PDF bills (up to 10 invoices per PDF from Tally, Busy, Marg, Vyapar, or Zoho) or NIC E-Invoice JSON files. SyncGST extracts items, HSN codes, quantities, and GST slabs into a live editable preview, auto-saves your local master mappings, checks existing Tally stock units, and injects purchase vouchers in one click."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do the Day-Wise Cash Sales and URD/UPI Sales Generators work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In Cash Sales mode, pick any custom Start Date and End Date, voucher type, buyer state, voucher count (up to 1,000), and total taxable value across 0%, 5%, and 18% slabs. In URD/UPI Sales Generator mode, upload a Tally/accounting PDF ledger (auto-extracts Receipt entries only) or Excel template, set your custom Party Ledger name, split any row across 0%, 5%, and 18% slabs (CGST+SGST or IGST) in the live editable preview, and inject directly into Tally."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does the GSTR-1 JSON Cleaner fix GST portal upload errors?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Upload your Tally-exported GSTR-1 JSON file, and the tool automatically strips problematic B2C HSN summary entries. You can immediately download the cleaned file and upload it to the GST portal without manual editing."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Are the Premium Tools restricted to registered client GSTINs?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Only the GSTR-2B Importer is bound to your registered and locked client GSTINs. Premium tools—GSTR-1 JSON Cleaner, Excel & PDF Bank Statement Injector, Day-Wise Cash & URD/UPI Sales Generator, and Item-Wise Purchase Importer (JSON & PDF)—can be used for any Tally company once unlocked by your plan."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does the GSTR-2B Importer import Debit Notes or Credit Notes?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Currently, the GSTR-2B module imports Purchase vouchers only and does not import Debit Notes or Credit Notes."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I change a registered client GSTIN later?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Once a client GSTIN is registered and locked in your license slot, the selection is permanent. Always verify the GSTIN before locking it, and take a Tally backup before importing data."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the starting price, and are future tools included?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Plans start at ₹299 per year. All future premium automation updates and tools are included for active paid subscribers within their plan tier."
+          }
+        }
+      ]
+    }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <!-- Navigation -->
+    <nav class="bg-white/90 backdrop-blur-md border-b border-slate-100 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <a href="#" class="flex-shrink-0 flex items-center gap-2">
+                    <span class="text-2xl font-extrabold text-blue-600 tracking-tight">Sync<span class="text-teal-500">GST</span></span>
+                    <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-100 px-2 py-0.5 rounded-full">Tally ERP &amp; Prime</span>
+                </a>
+                <div class="hidden md:flex space-x-7 items-center text-sm">
+                    <a href="#" class="text-slate-600 hover:text-blue-600 font-semibold transition-colors">Home</a>
+                    <a href="#workflow" class="text-slate-600 hover:text-blue-600 font-semibold transition-colors">Live Workflow</a>
+                    <a href="#premium-tools" class="text-slate-600 hover:text-blue-600 font-semibold transition-colors">Premium Tools</a>
+                    <a href="#free-tools" class="text-slate-600 hover:text-blue-600 font-semibold transition-colors">Free Tools</a>
+                    <a href="pricing.html" class="text-slate-600 hover:text-blue-600 font-semibold transition-colors">Pricing</a>
+                    <a href="about-us.html" class="text-slate-600 hover:text-blue-600 font-semibold transition-colors">About Us</a>
+                    <a href="contact.html" class="text-slate-600 hover:text-blue-600 font-semibold transition-colors">Contact</a>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <a href="App" class="text-blue-600 font-bold text-sm hover:text-blue-800 px-2 py-1">Log in</a>
+                    <a href="App" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl font-bold text-sm transition-all shadow-md shadow-blue-600/20">Sign up free</a>
+                    <button type="button" onclick="toggleMobileNav()" aria-label="Toggle Menu" class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    </button>
+                </div>
+            </div>
+            <!-- Mobile Nav -->
+            <div id="mobileNav" class="hidden md:hidden pb-4 pt-2 border-t border-slate-100 space-y-2 text-sm font-semibold">
+                <a href="#" onclick="toggleMobileNav()" class="block py-1.5 text-slate-700 hover:text-blue-600">Home</a>
+                <a href="#workflow" onclick="toggleMobileNav()" class="block py-1.5 text-slate-700 hover:text-blue-600">Live Workflow</a>
+                <a href="#premium-tools" onclick="toggleMobileNav()" class="block py-1.5 text-slate-700 hover:text-blue-600">Premium Tools</a>
+                <a href="#free-tools" onclick="toggleMobileNav()" class="block py-1.5 text-slate-700 hover:text-blue-600">Free Tools</a>
+                <a href="pricing.html" class="block py-1.5 text-slate-700 hover:text-blue-600">Pricing</a>
+                <a href="about-us.html" class="block py-1.5 text-slate-700 hover:text-blue-600">About Us</a>
+                <a href="contact.html" class="block py-1.5 text-slate-700 hover:text-blue-600">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-bg pt-14 pb-16 border-b border-slate-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                <!-- Left Copy -->
+                <div class="lg:col-span-6 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2 bg-blue-50 border border-blue-200/80 text-blue-700 px-3.5 py-1.5 rounded-full text-xs font-bold mb-6 shadow-sm">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        New Live: URD/UPI Sales Generator, PDF Bank Statements &amp; PDF Item-Wise Bills
+                    </div>
+                    <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.12] mb-5">
+                        One-Click GST, Bank &amp; PDF Bill <span class="gradient-text">Automation for Tally.</span>
+                    </h1>
+                    <p class="text-base sm:text-lg text-slate-600 leading-relaxed mb-8 max-w-2xl mx-auto lg:mx-0">
+                        Import tax-slab wise <strong>GSTR-2B</strong>, <strong>PDF &amp; Excel Bank Statements</strong>, <strong>Item-Wise PDF Bills &amp; E-Invoices</strong>, and <strong>Day-Wise Cash &amp; URD/UPI Sales</strong> straight into Tally ERP 9 &amp; Prime with live editable preview. <strong>Zero manual typing. No TSS required.</strong>
+                    </p>
+                    <div class="flex flex-col sm:flex-row justify-center lg:justify-start gap-3.5 mb-8">
+                        <a href="App" class="bg-blue-600 hover:bg-blue-700 text-white px-7 py-3.5 rounded-xl font-bold text-base transition-all shadow-lg shadow-blue-600/25 text-center">Start Syncing Now &rarr;</a>
+                        <a href="pricing.html" class="bg-white border-2 border-slate-200 hover:border-blue-600 hover:text-blue-600 text-slate-700 px-7 py-3.5 rounded-xl font-bold text-base transition-all text-center">Plans from ₹299/yr</a>
+                    </div>
+                    <div class="flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 text-xs font-bold text-slate-500">
+                        <span class="flex items-center gap-1.5"><span class="text-emerald-500">✔</span> No Active TSS Needed</span>
+                        <span class="flex items-center gap-1.5"><span class="text-emerald-500">✔</span> Zero Data Storage</span>
+                        <span class="flex items-center gap-1.5"><span class="text-emerald-500">✔</span> Live Preview &amp; Confirm Before Post</span>
+                    </div>
+                </div>
+
+                <!-- Right Motion-Vector Architecture Graphic -->
+                <div class="lg:col-span-6">
+                    <div class="dash-canvas-bg rounded-3xl p-5 sm:p-6 border border-sky-200/90 relative overflow-hidden">
+                        <!-- Top Window Bar -->
+                        <div class="flex items-center justify-between pb-3 mb-4 border-b border-sky-200/70">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                                <span class="ml-2 text-[11px] font-bold text-slate-700 tracking-wide">SyncGST Automation Pipeline</span>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full shadow-sm">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                Bridge Ready :9000
+                            </span>
+                        </div>
+
+                        <!-- Animated SVG Vector Flow Diagram -->
+                        <div class="grid grid-cols-11 gap-2 items-center my-2">
+                            <!-- Input Nodes -->
+                            <div class="col-span-4 space-y-2.5">
+                                <div class="bg-white/95 border border-blue-200/80 rounded-xl px-3 py-2.5 flex items-center gap-2.5 shadow-sm">
+                                    <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-xs font-extrabold shrink-0">2B</span>
+                                    <div class="min-w-0">
+                                        <p class="text-[11px] font-bold text-slate-800 truncate">GSTR-2B Data</p>
+                                        <p class="text-[9px] text-slate-500 truncate">0%–28% Slab Split</p>
+                                    </div>
+                                </div>
+                                <div class="bg-white/95 border border-teal-200/80 rounded-xl px-3 py-2.5 flex items-center gap-2.5 shadow-sm">
+                                    <span class="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 border border-teal-100 flex items-center justify-center text-xs font-extrabold shrink-0">PDF</span>
+                                    <div class="min-w-0">
+                                        <p class="text-[11px] font-bold text-slate-800 truncate">Bank Statements</p>
+                                        <p class="text-[9px] text-slate-500 truncate">10 Banks PDF + Excel</p>
+                                    </div>
+                                </div>
+                                <div class="bg-white/95 border border-rose-200/80 rounded-xl px-3 py-2.5 flex items-center gap-2.5 shadow-sm">
+                                    <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center text-xs font-extrabold shrink-0">INV</span>
+                                    <div class="min-w-0">
+                                        <p class="text-[11px] font-bold text-slate-800 truncate">PDF Bills / JSON</p>
+                                        <p class="text-[9px] text-slate-500 truncate">Item-Wise + HSN</p>
+                                    </div>
+                                </div>
+                                <div class="bg-white/95 border border-purple-200/80 rounded-xl px-3 py-2.5 flex items-center gap-2.5 shadow-sm">
+                                    <span class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center text-xs font-extrabold shrink-0">₹</span>
+                                    <div class="min-w-0">
+                                        <p class="text-[11px] font-bold text-slate-800 truncate">URD / UPI &amp; Cash</p>
+                                        <p class="text-[9px] text-slate-500 truncate">Ledger PDF + Day-Wise</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Animated Connector SVG -->
+                            <div class="col-span-3 flex items-center justify-center">
+                                <svg viewBox="0 0 120 220" class="w-full h-48 overflow-visible" fill="none">
+                                    <path d="M 0 25 C 45 25, 36 110, 60 110" stroke="#2563eb" stroke-width="2" class="flow-line"/>
+                                    <path d="M 0 82 C 36 82, 36 110, 60 110" stroke="#0d9488" stroke-width="2" class="flow-line-slow"/>
+                                    <path d="M 0 138 C 36 138, 36 110, 60 110" stroke="#e11d48" stroke-width="2" class="flow-line"/>
+                                    <path d="M 0 195 C 45 195, 36 110, 60 110" stroke="#9333ea" stroke-width="2" class="flow-line-slow"/>
+                                    <path d="M 60 110 L 120 110" stroke="#10b981" stroke-width="3" class="flow-line"/>
+                                    <!-- Center Hub Pulse -->
+                                    <circle cx="60" cy="110" r="30" fill="#38bdf8" fill-opacity="0.22" class="pulse-ring"/>
+                                    <circle cx="60" cy="110" r="26" fill="#ffffff" stroke="#0284c7" stroke-width="2.5"/>
+                                    <text x="60" y="106" text-anchor="middle" fill="#1d4ed8" font-size="8.2" font-weight="800">Sync GST</text>
+                                    <text x="60" y="117" text-anchor="middle" fill="#0d9488" font-size="7.6" font-weight="800">ENGINE</text>
+                                </svg>
+                            </div>
+
+                            <!-- Output Tally Card -->
+                            <div class="col-span-4 float-slow">
+                                <div class="bg-white/95 border border-emerald-200 rounded-2xl p-3.5 shadow-lg shadow-sky-900/5">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600">Direct Inject</span>
+                                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                    </div>
+                                    <p class="text-sm font-extrabold text-slate-900 mb-0.5">Tally ERP 9 &amp; Prime</p>
+                                    <p class="text-[10px] text-slate-500 font-semibold mb-3">1-Click Tally Sync &bull; No TSS</p>
+                                    <div class="space-y-1.5 text-[10px] font-mono bg-sky-50/90 rounded-xl p-2.5 border border-sky-100">
+                                        <p class="text-blue-700 font-semibold">[PREVIEW] Verified ✓</p>
+                                        <p class="text-amber-700 font-semibold">[CONFIRM] 295 Vouchers</p>
+                                        <p class="text-emerald-700 font-bold">✓ Injected to Day Book</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Trust Strip inside Hero Graphic -->
+                        <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-sky-200/70 text-center">
+                            <div class="bg-white/90 border border-sky-100 rounded-xl py-2 px-2 shadow-sm">
+                                <p class="text-sm font-extrabold text-slate-900">10+ Banks</p>
+                                <p class="text-[9px] text-slate-500 font-semibold uppercase">PDF &amp; Excel</p>
+                            </div>
+                            <div class="bg-white/90 border border-sky-100 rounded-xl py-2 px-2 shadow-sm">
+                                <p class="text-sm font-extrabold text-teal-600">Live Edit</p>
+                                <p class="text-[9px] text-slate-500 font-semibold uppercase">Before Posting</p>
+                            </div>
+                            <div class="bg-white/90 border border-sky-100 rounded-xl py-2 px-2 shadow-sm">
+                                <p class="text-sm font-extrabold text-emerald-600">0% Saved</p>
+                                <p class="text-[9px] text-slate-500 font-semibold uppercase">In-Memory Only</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Core Platform Feature Showcase -->
+    <section id="workflow" class="py-16 bg-slate-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-700 rounded-3xl shadow-2xl overflow-hidden flex flex-col lg:flex-row">
+                <!-- Left Slides -->
+                <div class="p-8 sm:p-12 lg:w-5/12 text-white flex flex-col justify-center">
+                    <span class="inline-block w-max text-[10px] font-extrabold uppercase tracking-widest bg-white/15 text-teal-200 px-3 py-1 rounded-full mb-4">The SyncGST Advantage</span>
+                    <h2 class="text-3xl font-extrabold mb-3 leading-tight">Built for Real Indian Accounting Workflows</h2>
+                    <p class="text-blue-100 mb-7 text-sm leading-relaxed">
+                        Click any module below to preview how SyncGST turns raw GST data, bank PDFs, and purchase bills into clean Tally vouchers—without exposing credentials or storing client files.
+                    </p>
+
+                    <!-- Slider Container -->
+                    <div class="relative min-h-[155px]">
+                        <!-- Slide 0: GSTR-2B -->
+                        <div class="slide absolute top-0 left-0 w-full transition-opacity duration-500 opacity-100 z-10 pointer-events-auto">
+                            <div class="flex items-start">
+                                <div class="bg-teal-400/20 p-3 rounded-xl mr-4 text-teal-300 shrink-0">
+                                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"></path></svg>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-bold text-white mb-1.5">Tax-Slab Wise GSTR-2B to Tally</h3>
+                                    <p class="text-blue-100 leading-relaxed text-xs sm:text-sm">Automatically segregates purchases into 0%, 5%, 12%, 18%, and 28% ledgers with exact IGST, CGST, SGST, and Round Off—using your saved custom ledger mapping.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Slide 1: Bank PDF -->
+                        <div class="slide absolute top-0 left-0 w-full transition-opacity duration-500 opacity-0 z-0 pointer-events-none">
+                            <div class="flex items-start">
+                                <div class="bg-teal-400/20 p-3 rounded-xl mr-4 text-teal-300 shrink-0">
+                                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"></path></svg>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-bold text-white mb-1.5">PDF &amp; Excel Bank Statement Injector</h3>
+                                    <p class="text-blue-100 leading-relaxed text-xs sm:text-sm">Upload digital PDF statements (Beta: 10 major Indian banks, password-protected supported) or Excel. Review &amp; edit every row live before posting to Suspense Ledger.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Slide 2: PDF & E-Invoice Item-Wise -->
+                        <div class="slide absolute top-0 left-0 w-full transition-opacity duration-500 opacity-0 z-0 pointer-events-none">
+                            <div class="flex items-start">
+                                <div class="bg-teal-400/20 p-3 rounded-xl mr-4 text-teal-300 shrink-0">
+                                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-bold text-white mb-1.5">Item-Wise PDF Bills &amp; E-Invoice JSON</h3>
+                                    <p class="text-blue-100 leading-relaxed text-xs sm:text-sm">Extract stock items, HSN codes, quantities, and tax slabs from PDF bills or NIC JSONs. Edit live, auto-save Party &amp; SKU mappings locally, and safely protect existing Tally stock units.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Slide 3: Day-Wise Cash & URD/UPI Sales -->
+                        <div class="slide absolute top-0 left-0 w-full transition-opacity duration-500 opacity-0 z-0 pointer-events-none">
+                            <div class="flex items-start">
+                                <div class="bg-teal-400/20 p-3 rounded-xl mr-4 text-teal-300 shrink-0">
+                                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-bold text-white mb-1.5">URD/UPI &amp; Day-Wise Cash Sales Generator</h3>
+                                    <p class="text-blue-100 leading-relaxed text-xs sm:text-sm">Upload Tally/accounting PDF ledgers (extracts Receipts only) or Excel templates, split any row across 0%, 5%, and 18% slabs in live preview, or generate day-wise cash sales up to 1,000 vouchers.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Slide Tabs -->
+                    <div class="grid grid-cols-4 gap-2 mt-4">
+                        <button type="button" onclick="showSlide(0)" class="slider-dot text-[11px] font-bold py-2 px-2 rounded-xl bg-white text-blue-700 shadow-sm transition-all">GSTR-2B</button>
+                        <button type="button" onclick="showSlide(1)" class="slider-dot text-[11px] font-bold py-2 px-2 rounded-xl bg-white/15 text-white hover:bg-white/25 transition-all">Bank PDF</button>
+                        <button type="button" onclick="showSlide(2)" class="slider-dot text-[11px] font-bold py-2 px-2 rounded-xl bg-white/15 text-white hover:bg-white/25 transition-all">PDF Bills</button>
+                        <button type="button" onclick="showSlide(3)" class="slider-dot text-[11px] font-bold py-2 px-2 rounded-xl bg-white/15 text-white hover:bg-white/25 transition-all">URD / UPI</button>
+                    </div>
+                </div>
+
+                <!-- Right Interactive App Mockup Showcase (Matches Real SyncGST UI) -->
+                <div class="lg:w-7/12 bg-slate-900 p-6 sm:p-8 flex items-center justify-center">
+                    <div class="w-full rounded-2xl bg-gradient-to-br from-purple-100 via-white to-sky-100 p-3 sm:p-4 shadow-2xl border border-white/20">
+                        <div class="flex gap-3">
+                            <!-- Mini Sidebar matching real interface.png -->
+                            <div class="hidden sm:flex flex-col w-36 bg-white/80 rounded-2xl p-3 border border-white shadow-sm shrink-0">
+                                <div class="mb-4">
+                                    <p class="text-sm font-extrabold text-indigo-900">Sync<span class="text-emerald-500">GST</span></p>
+                                    <p class="text-[8px] font-bold uppercase tracking-wider text-slate-400">Tally ERP &amp; Prime</p>
+                                </div>
+                                <div class="space-y-1.5 text-[10px] font-bold">
+                                    <div id="mockNav0" class="px-2.5 py-2 rounded-lg bg-indigo-600 text-white transition-all">🏠 Dashboard</div>
+                                    <div class="px-2.5 py-2 rounded-lg text-slate-600">⚙️ Ledger Map</div>
+                                    <div id="mockNavTools" class="px-2.5 py-2 rounded-lg text-slate-600 transition-all">🧰 Premium Tools</div>
+                                    <div class="px-2.5 py-2 rounded-lg text-slate-600">🔑 Licenses</div>
+                                </div>
+                                <div class="mt-auto pt-3 border-t border-slate-100 flex items-center gap-2">
+                                    <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-[9px] font-extrabold flex items-center justify-center">CA</span>
+                                    <div class="min-w-0">
+                                        <p class="text-[9px] font-bold text-slate-700 truncate">Pro Bundle</p>
+                                        <p class="text-[8px] font-bold text-emerald-600">Active Plan</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Interactive Preview Stage (Synced to Active Slide) -->
+                            <div class="flex-1 bg-white/90 rounded-2xl p-4 border border-white shadow-sm min-h-[285px] flex flex-col justify-between">
+                                <!-- Stage 0: GSTR-2B Tax-Slab Split -->
+                                <div class="stage-panel block" data-stage="0">
+                                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3">
+                                        <div>
+                                            <p class="text-xs font-extrabold text-slate-800">GSTR-2B Tax-Slab Segregation</p>
+                                            <p class="text-[10px] text-slate-500">Auto-mapped to your custom Tally ledgers</p>
+                                        </div>
+                                        <span class="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">No TSS</span>
+                                    </div>
+                                    <div class="space-y-2 mb-3">
+                                        <div class="flex items-center justify-between text-[11px] bg-slate-50 rounded-lg px-3 py-1.5 border border-slate-100">
+                                            <span class="font-bold text-slate-700">5% GST Purchase</span>
+                                            <span class="font-mono font-bold text-blue-700">₹ 1,42,500.00</span>
+                                        </div>
+                                        <div class="flex items-center justify-between text-[11px] bg-slate-50 rounded-lg px-3 py-1.5 border border-slate-100">
+                                            <span class="font-bold text-slate-700">12% GST Purchase</span>
+                                            <span class="font-mono font-bold text-indigo-700">₹ 84,200.00</span>
+                                        </div>
+                                        <div class="flex items-center justify-between text-[11px] bg-slate-50 rounded-lg px-3 py-1.5 border border-slate-100">
+                                            <span class="font-bold text-slate-700">18% GST Purchase</span>
+                                            <span class="font-mono font-bold text-teal-700">₹ 4,18,900.00</span>
+                                        </div>
+                                        <div class="flex items-center justify-between text-[11px] bg-slate-50 rounded-lg px-3 py-1.5 border border-slate-100">
+                                            <span class="font-bold text-slate-700">CGST / SGST / IGST + Round Off</span>
+                                            <span class="font-mono font-bold text-emerald-700">Auto-Balanced</span>
+                                        </div>
+                                    </div>
+                                    <div class="bg-slate-900 rounded-xl p-2.5 font-mono text-[10px] text-emerald-400 flex items-center justify-between">
+                                        <span>✅ [DONE] Success! 295 Vouchers Injected.</span>
+                                        <span class="text-slate-400">Port 9000</span>
+                                    </div>
+                                </div>
+
+                                <!-- Stage 1: Bank Statement PDF Live Preview -->
+                                <div class="stage-panel hidden" data-stage="1">
+                                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3">
+                                        <div>
+                                            <p class="text-xs font-extrabold text-slate-800">Bank Statement PDF Preview</p>
+                                            <p class="text-[10px] text-teal-700 font-semibold">HDFC Bank &bull; Password Unlocked &bull; Live Editable</p>
+                                        </div>
+                                        <span class="text-[10px] font-bold bg-teal-600 text-white px-2.5 py-0.5 rounded-full">PDF BETA</span>
+                                    </div>
+                                    <div class="grid grid-cols-3 gap-2 mb-2.5 text-center">
+                                        <div class="bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+                                            <p class="text-[8px] font-bold text-slate-500 uppercase">Vouchers</p>
+                                            <p class="text-xs font-extrabold text-slate-900">148</p>
+                                        </div>
+                                        <div class="bg-rose-50 border border-rose-100 rounded-lg p-1.5">
+                                            <p class="text-[8px] font-bold text-rose-600 uppercase">Withdrawal</p>
+                                            <p class="text-xs font-extrabold text-rose-700">₹ 4,82,150</p>
+                                        </div>
+                                        <div class="bg-emerald-50 border border-emerald-100 rounded-lg p-1.5">
+                                            <p class="text-[8px] font-bold text-emerald-600 uppercase">Deposit</p>
+                                            <p class="text-xs font-extrabold text-emerald-700">₹ 6,15,400</p>
+                                        </div>
+                                    </div>
+                                    <div class="rounded-xl border border-slate-200 overflow-hidden text-[10px] mb-2.5">
+                                        <div class="grid grid-cols-12 bg-slate-100 font-bold text-slate-600 px-2 py-1">
+                                            <span class="col-span-3">Date</span>
+                                            <span class="col-span-5">Narration</span>
+                                            <span class="col-span-2 text-right">Dr</span>
+                                            <span class="col-span-2 text-right">Cr</span>
+                                        </div>
+                                        <div class="grid grid-cols-12 px-2 py-1.5 border-t border-slate-100">
+                                            <span class="col-span-3 font-semibold">04-12-2026</span>
+                                            <span class="col-span-5 truncate text-slate-600">UPI/Vendor A [Ref:8421]</span>
+                                            <span class="col-span-2 text-right font-bold text-rose-600">12,500</span>
+                                            <span class="col-span-2 text-right text-slate-300">-</span>
+                                        </div>
+                                        <div class="grid grid-cols-12 px-2 py-1.5 border-t border-slate-100 bg-slate-50/50">
+                                            <span class="col-span-3 font-semibold">06-12-2026</span>
+                                            <span class="col-span-5 truncate text-slate-600">NEFT/Client Receipt</span>
+                                            <span class="col-span-2 text-right text-slate-300">-</span>
+                                            <span class="col-span-2 text-right font-bold text-emerald-600">45,000</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between text-[10px] bg-amber-50 border border-amber-200 text-amber-900 rounded-lg px-2.5 py-1.5 font-semibold">
+                                        <span>Posts to Suspense Ledger for easy Tally tagging</span>
+                                        <span class="bg-teal-600 text-white px-2 py-0.5 rounded font-bold">Confirm &amp; Post</span>
+                                    </div>
+                                </div>
+
+                                <!-- Stage 2: Item-Wise Purchase Importer (JSON + PDF) -->
+                                <div class="stage-panel hidden" data-stage="2">
+                                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3">
+                                        <div>
+                                            <p class="text-xs font-extrabold text-slate-800">Item-Wise Purchase Importer</p>
+                                            <p class="text-[10px] text-rose-600 font-semibold">PDF Bills (Up to 10 Inv) &amp; NIC E-Invoice JSON</p>
+                                        </div>
+                                        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-[9px] font-bold">
+                                            <span class="px-2 py-0.5 rounded bg-rose-600 text-white">PDF Bill</span>
+                                            <span class="px-2 py-0.5 text-slate-600">JSON</span>
+                                        </div>
+                                    </div>
+                                    <div class="rounded-xl border border-slate-200 overflow-hidden text-[10px] mb-2.5">
+                                        <div class="grid grid-cols-12 bg-slate-100 font-bold text-slate-600 px-2 py-1">
+                                            <span class="col-span-5">Stock Item</span>
+                                            <span class="col-span-2">HSN</span>
+                                            <span class="col-span-2">Qty</span>
+                                            <span class="col-span-3 text-right">Taxable / GST</span>
+                                        </div>
+                                        <div class="grid grid-cols-12 px-2 py-1.5 border-t border-slate-100">
+                                            <span class="col-span-5 font-semibold truncate">LED Panel 24W</span>
+                                            <span class="col-span-2 text-slate-500">9405</span>
+                                            <span class="col-span-2">20 NOS</span>
+                                            <span class="col-span-3 text-right font-bold">₹14,000 (18%)</span>
+                                        </div>
+                                        <div class="grid grid-cols-12 px-2 py-1.5 border-t border-slate-100 bg-slate-50/50">
+                                            <span class="col-span-5 font-semibold truncate">Copper Cable Roll</span>
+                                            <span class="col-span-2 text-slate-500">8544</span>
+                                            <span class="col-span-2">5 BOX</span>
+                                            <span class="col-span-3 text-right font-bold">₹22,500 (18%)</span>
+                                        </div>
+                                    </div>
+                                    <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-2.5 py-1.5 text-[10px] font-bold mb-2">
+                                        ✅ Math Verified: Taxable ₹36,500 + GST ₹6,570 = ₹43,070
+                                    </div>
+                                    <div class="flex items-center justify-between text-[10px] text-indigo-800 font-bold">
+                                        <span>☑ Auto-save Party &amp; SKU mappings locally</span>
+                                        <span class="text-slate-500">Tally Unit Safe ✓</span>
+                                    </div>
+                                </div>
+
+                                <!-- Stage 3: URD/UPI & Day-Wise Cash Sales Live -->
+                                <div class="stage-panel hidden" data-stage="3">
+                                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3">
+                                        <div>
+                                            <p class="text-xs font-extrabold text-slate-800">URD/UPI &amp; Cash Sales Preview</p>
+                                            <p class="text-[10px] text-purple-700 font-semibold">PDF Ledger Receipts &amp; Excel &bull; Per-Row Tax Split</p>
+                                        </div>
+                                        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-[9px] font-bold">
+                                            <span class="px-2 py-0.5 text-slate-600">Cash</span>
+                                            <span class="px-2 py-0.5 rounded bg-purple-600 text-white">URD / UPI</span>
+                                        </div>
+                                    </div>
+                                    <div class="rounded-xl border border-slate-200 overflow-hidden text-[10px] mb-2.5">
+                                        <div class="grid grid-cols-12 bg-slate-100 font-bold text-slate-600 px-2 py-1">
+                                            <span class="col-span-3">Date</span>
+                                            <span class="col-span-3 text-center">Tax %</span>
+                                            <span class="col-span-3 text-right">Taxable</span>
+                                            <span class="col-span-3 text-right">Total</span>
+                                        </div>
+                                        <div class="grid grid-cols-12 px-2 py-1.5 border-t border-slate-100 items-center">
+                                            <span class="col-span-3 font-semibold">01-11-2026</span>
+                                            <span class="col-span-3 text-center"><span class="bg-purple-50 text-purple-700 border border-purple-200 px-1.5 py-0.5 rounded-full text-[9px] font-bold">18%</span></span>
+                                            <span class="col-span-3 text-right font-semibold">1,694.92</span>
+                                            <span class="col-span-3 text-right font-extrabold text-purple-900">2,000.00</span>
+                                        </div>
+                                        <div class="grid grid-cols-12 px-2 py-1.5 border-t border-slate-100 bg-slate-50/50 items-center">
+                                            <span class="col-span-3 font-semibold">03-11-2026</span>
+                                            <span class="col-span-3 text-center"><span class="bg-amber-100 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded-full text-[9px] font-bold">Split 5/18</span></span>
+                                            <span class="col-span-3 text-right font-semibold">2,377.72</span>
+                                            <span class="col-span-3 text-right font-extrabold text-purple-900">2,700.00</span>
+                                        </div>
+                                    </div>
+                                    <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-2.5 py-1.5 text-[10px] font-bold mb-2">
+                                        ✅ Auto-Extracted 34 Receipts &bull; CGST/SGST or IGST Balanced
+                                    </div>
+                                    <div class="flex items-center justify-between text-[10px] text-purple-900 font-bold">
+                                        <span>Custom Ledger (URD / UPI / Cash)</span>
+                                        <span class="bg-purple-600 text-white px-2 py-0.5 rounded font-bold">Confirm &amp; Post</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Premium Automation Suite -->
+    <section id="premium-tools" class="py-20 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-14">
+                <span class="inline-block text-xs font-extrabold uppercase tracking-widest text-blue-600 bg-blue-50 px-3 py-1 rounded-full mb-3">All-In-One Toolkit</span>
+                <h2 class="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4">Premium Automation Suite</h2>
+                <p class="text-slate-500 max-w-2xl mx-auto text-base sm:text-lg">Built for Indian CAs, Tax Consultants, and Accountants to eliminate manual Tally entry across purchases, banking, and B2C sales.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-7">
+                <!-- Tool 1: Bank Statement Injector (Excel + PDF Beta) -->
+                <div class="bg-gradient-to-br from-teal-50/80 to-white p-8 rounded-3xl border border-teal-100 hover:shadow-xl transition-all duration-300 flex flex-col">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="w-13 h-13 p-3 bg-teal-100 text-teal-600 rounded-2xl flex items-center justify-center shadow-sm">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"></path></svg>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-teal-600 text-white px-2.5 py-1 rounded-full">Excel + PDF Beta</span>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-white border border-teal-200 text-teal-700 px-2.5 py-1 rounded-full">Pro Plan+</span>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-extrabold text-slate-900 mb-2.5">PDF &amp; Excel Bank Statement Injector</h3>
+                    <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                        Switch seamlessly between our Excel template (up to 1,000 rows) and our new <strong>PDF Bank Statement Parser (Beta)</strong> supporting digital &amp; password-protected PDFs up to 500 entries with a <strong>live editable preview</strong>.
+                    </p>
+                    <div class="bg-white/90 border border-teal-100 rounded-2xl p-3.5 text-xs text-slate-600 space-y-1.5 mt-auto">
+                        <p><strong class="text-teal-800">Supported PDF Banks (Beta):</strong> SBI, PNB, HDFC, IOB, Bank of Maharashtra, UCO, Bank of Baroda, IDBI, Canara Bank &amp; ICICI.</p>
+                        <p><strong class="text-slate-800">Suspense Ledger Workflow:</strong> Entries post cleanly to your Suspense Ledger so you can reclassify them to exact party/expense ledgers in Tally later.</p>
+                    </div>
+                </div>
+
+                <!-- Tool 2: Item-Wise Purchase Importer (PDF Bills + E-Invoice JSON) -->
+                <div class="bg-gradient-to-br from-rose-50/80 to-white p-8 rounded-3xl border border-rose-100 hover:shadow-xl transition-all duration-300 flex flex-col">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="w-13 h-13 p-3 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center shadow-sm">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-rose-600 text-white px-2.5 py-1 rounded-full">PDF Bills + JSON</span>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-white border border-rose-200 text-rose-700 px-2.5 py-1 rounded-full">Enterprise</span>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-extrabold text-slate-900 mb-2.5">PDF Bill &amp; E-Invoice Item-Wise Entry</h3>
+                    <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                        Unified Item-Wise Purchase Importer with a 1-click toggle between <strong>NIC Signed E-Invoice JSON</strong> and <strong>Digital PDF Purchase Bills</strong> (Tally, Busy, Marg, Vyapar, Zoho—up to 10 invoices per PDF).
+                    </p>
+                    <div class="bg-white/90 border border-rose-100 rounded-2xl p-3.5 text-xs text-slate-600 space-y-1.5 mt-auto">
+                        <p><strong class="text-rose-800">Live Preview &amp; Math Check:</strong> Edit HSN codes, quantities, rates, and tax slabs live across multi-invoice tabs with automatic GST validation.</p>
+                        <p><strong class="text-slate-800">Smart Tally Safeguards:</strong> Auto-saves local Party &amp; SKU mappings and checks existing Tally stock units before creating vouchers.</p>
+                    </div>
+                </div>
+
+                <!-- Tool 3: URD/UPI & Day-Wise Cash Sales Generator (Live) -->
+                <div class="bg-gradient-to-br from-purple-50/80 to-white p-8 rounded-3xl border border-purple-100 hover:shadow-xl transition-all duration-300 flex flex-col">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="w-13 h-13 p-3 bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center shadow-sm">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-purple-600 text-white px-2.5 py-1 rounded-full">Cash + URD/UPI</span>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-white border border-purple-200 text-purple-700 px-2.5 py-1 rounded-full">Agency+</span>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-extrabold text-slate-900 mb-2.5">URD/UPI &amp; Cash Sales Generator</h3>
+                    <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                        Toggle between <strong>Day-Wise Cash Sales</strong> (custom Start to End Date, up to 1,000 vouchers) and our live <strong>URD/UPI Sales Generator</strong> with a full live editable preview before posting.
+                    </p>
+                    <div class="bg-white/90 border border-purple-100 rounded-2xl p-3.5 text-xs text-slate-600 space-y-1.5 mt-auto">
+                        <p><strong class="text-purple-800">URD/UPI Ledger Import:</strong> Upload Tally/accounting PDF ledgers (auto-extracts Receipt entries only) or Excel templates with your custom Party Ledger name.</p>
+                        <p><strong class="text-slate-800">Per-Row Tax % Split:</strong> Split any transaction across 0%, 5%, and 18% slabs (CGST+SGST or IGST) matched to the exact receipt total before posting.</p>
+                    </div>
+                </div>
+
+                <!-- Tool 4: GSTR-1 JSON Cleaner -->
+                <div class="bg-gradient-to-br from-blue-50/80 to-white p-8 rounded-3xl border border-blue-100 hover:shadow-xl transition-all duration-300 flex flex-col">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="w-13 h-13 p-3 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center shadow-sm">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-blue-600 text-white px-2.5 py-1 rounded-full">1-Click Fix</span>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-white border border-blue-200 text-blue-700 px-2.5 py-1 rounded-full">Starter+</span>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-extrabold text-slate-900 mb-2.5">GSTR-1 JSON Cleaner</h3>
+                    <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                        Instantly strips problematic B2C HSN summary entries from Tally's exported GSTR-1 JSON file, completely eliminating GST portal upload errors in one click without manual text editing.
+                    </p>
+                    <div class="bg-white/90 border border-blue-100 rounded-2xl p-3.5 text-xs text-slate-600 space-y-1.5 mt-auto">
+                        <p><strong class="text-blue-800">100% Browser-Side Speed:</strong> Cleans and downloads your ready-to-upload JSON instantly with zero file uploads to external servers.</p>
+                        <p><strong class="text-slate-800">Unlimited Companies:</strong> Works for any client's Tally GSTR-1 export once unlocked on your Starter or higher plan.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Free Tools Section -->
+    <section id="free-tools" class="py-20 bg-slate-50 border-t border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-14">
+                <h2 class="text-3xl font-extrabold text-slate-900">Free Tax &amp; Billing Utilities</h2>
+                <p class="text-slate-500 mt-3 max-w-2xl mx-auto text-base sm:text-lg">Instant, web-based tools to make your daily operations smoother. No login required.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Tool 1 -->
+                <div class="border border-slate-200 rounded-2xl p-8 hover:shadow-xl transition-all hover:border-blue-300 bg-white">
+                    <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center mb-6">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-3">GST Invoice Generator</h3>
+                    <p class="text-slate-600 text-sm mb-6">Create compliant B2B and B2C tax invoices instantly. Download as PDF and share with clients.</p>
+                    <a href="invoice-generator.html" class="text-blue-600 font-bold text-sm hover:text-blue-800 inline-flex items-center">Open Tool <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></a>
+                </div>
+
+                <!-- Tool 2 -->
+                <div class="border border-slate-200 rounded-2xl p-8 hover:shadow-xl transition-all hover:border-teal-300 bg-white">
+                    <div class="w-12 h-12 bg-teal-100 text-teal-600 rounded-xl flex items-center justify-center mb-6">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-3">GST TDS Calculator</h3>
+                    <p class="text-slate-600 text-sm mb-6">Accurately compute Tax Deducted at Source under GST rules. Avoid errors and penalty fees.</p>
+                    <a href="tds-calculator.html" class="text-teal-600 font-bold text-sm hover:text-teal-800 inline-flex items-center">Open Tool <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></a>
+                </div>
+
+                <!-- Tool 3 -->
+                <div class="border border-slate-200 rounded-2xl p-8 hover:shadow-xl transition-all hover:border-indigo-300 bg-white">
+                    <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center mb-6">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-3">Quotation Maker</h3>
+                    <p class="text-slate-600 text-sm mb-6">Draft professional service and product estimates. Convert them directly into invoices when approved.</p>
+                    <a href="Quote.html" class="text-indigo-600 font-bold text-sm hover:text-indigo-800 inline-flex items-center">Open Tool <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section id="faq" class="py-20 bg-white border-t border-slate-200">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-extrabold text-slate-900">Frequently Asked Questions</h2>
+                <p class="text-slate-500 mt-3 text-base sm:text-lg">Everything you need to know about SyncGST and Tally automation.</p>
+            </div>
+
+            <div class="space-y-3.5">
+                <details class="group border border-slate-200 rounded-2xl p-5 bg-slate-50">
+                    <summary class="flex justify-between items-center font-bold text-slate-900 cursor-pointer list-none text-sm sm:text-base">
+                        <span>Do I need an active TSS license to use SyncGST with Tally?</span>
+                        <span class="text-blue-600 transition-transform group-open:rotate-180 ml-4">▼</span>
+                    </summary>
+                    <p class="text-slate-600 mt-3.5 text-sm leading-relaxed">No. SyncGST works natively with Tally Prime and Tally ERP 9 without requiring an active Tally Software Services (TSS) subscription.</p>
+                </details>
+
+                <details class="group border border-slate-200 rounded-2xl p-5 bg-slate-50">
+                    <summary class="flex justify-between items-center font-bold text-slate-900 cursor-pointer list-none text-sm sm:text-base">
+                        <span>Does SyncGST store my client or accounting data on its servers?</span>
+                        <span class="text-blue-600 transition-transform group-open:rotate-180 ml-4">▼</span>
+                    </summary>
+                    <p class="text-slate-600 mt-3.5 text-sm leading-relaxed">No. SyncGST follows a strict zero-data-storage policy. Your PDFs, Excel sheets, and JSON files are processed in memory in real time and immediately discarded.</p>
+                </details>
+
+                <details class="group border border-slate-200 rounded-2xl p-5 bg-slate-50">
+                    <summary class="flex justify-between items-center font-bold text-slate-900 cursor-pointer list-none text-sm sm:text-base">
+                        <span>What is the difference between the GSTR-2B Importer and the Item-Wise Purchase Importer?</span>
+                        <span class="text-blue-600 transition-transform group-open:rotate-180 ml-4">▼</span>
+                    </summary>
+                    <p class="text-slate-600 mt-3.5 text-sm leading-relaxed">The GSTR-2B Importer creates accounting-only Purchase vouchers segregated by tax slabs (0%, 5%, 12%, 18%, and 28%). For stock and HSN item-wise inventory entries, use the Item-Wise Purchase Importer which supports both NIC Signed E-Invoice JSON files and digital PDF purchase bills.</p>
+                </details>
+
+                <details class="group border border-slate-200 rounded-2xl p-5 bg-slate-50">
+                    <summary class="flex justify-between items-center font-bold text-slate-900 cursor-pointer list-none text-sm sm:text-base">
+                        <span>Which banks are supported by the PDF Bank Statement Injector (Beta)?</span>
+                        <span class="text-blue-600 transition-transform group-open:rotate-180 ml-4">▼</span>
+                    </summary>
+                    <p class="text-slate-600 mt-3.5 text-sm leading-relaxed">The Bank Statement Injector supports both our universal Excel template and digital bank statement PDFs (Beta) from <strong>SBI, PNB, HDFC, IOB, Bank of Maharashtra, UCO, Bank of Baroda, IDBI, Canara Bank, and ICICI</strong>. It unlocks password-protected PDFs, opens a live editable preview, and posts entries to your Suspense Ledger so you can assign them to the right ledgers in Tally later.</p>
+                </details>
+
+                <details class="group border border-slate-200 rounded-2xl p-5 bg-slate-50">
+                    <summary class="flex justify-between items-center font-bold text-slate-900 cursor-pointer list-none text-sm sm:text-base">
+                        <span>How does the PDF Bill Item-Wise Purchase Entry work?</span>
+                        <span class="text-blue-600 transition-transform group-open:rotate-180 ml-4">▼</span>
+                    </summary>
+                    <p class="text-slate-600 mt-3.5 text-sm leading-relaxed">Upload digital text-based PDF bills (up to 10 invoices per PDF from Tally, Busy, Marg, Vyapar, or Zoho) or NIC E-Invoice JSON files. SyncGST extracts items, HSN codes, quantities, and GST slabs into a live editable preview, auto-saves your local master mappings, checks existing Tally stock units, and injects purchase vouchers in one click.</p>
+                </details>
+
+                <details class="group border border-slate-200 rounded-2xl p-5 bg-slate-50">
+                    <summary class="flex justify-between items-center font-bold text-slate-900 cursor-pointer list-none text-sm sm:text-base">
+                        <span>How do the Day-Wise Cash Sales and URD/UPI Sales Generators work?</span>
+                        <span class="text-blue-600 transition-transform group-open:rotate-180 ml-4">▼</span>
+                    </summary>
+                    <p class="text-slate-600 mt-3.5 text-sm leading-relaxed">In Cash Sales mode, pick any custom Start Date and End Date, voucher type, buyer state, voucher count (up to 1,000), and total taxable value across 0%, 5%, and 18% slabs. In <strong>URD/UPI Sales Generator</strong> mode, upload a Tally/accounting PDF ledger (auto-extracts Receipt entries only) or Excel template, set your custom Party Ledger name, split any row across 0%, 5%, and 18% slabs (CGST+SGST or IGST) in the live editable preview, and inject directly into Tally.</p>
+                </details>
+
+                <details class="group border border-slate-200 rounded-2xl p-5 bg-slate-50">
+                    <summary class="flex justify-between items-center font-bold text-slate-900 cursor-pointer list-none text-sm sm:text-base">
+                        <span>How does the GSTR-1 JSON Cleaner fix GST portal upload errors?</span>
+                        <span class="text-blue-600 transition-transform group-open:rotate-180 ml-4">▼</span>
+                    </summary>
+                    <p class="text-slate-600 mt-3.5 text-sm leading-relaxed">Upload your Tally-exported GSTR-1 JSON file, and the tool automatically strips problematic B2C HSN summary entries. You can immediately download the cleaned file and upload it to the GST portal without manual editing.</p>
+                </details>
+
+                <details class="group border border-slate-200 rounded-2xl p-5 bg-slate-50">
+                    <summary class="flex justify-between items-center font-bold text-slate-900 cursor-pointer list-none text-sm sm:text-base">
+                        <span>Are the Premium Tools restricted to registered client GSTINs?</span>
+                        <span class="text-blue-600 transition-transform group-open:rotate-180 ml-4">▼</span>
+                    </summary>
+                    <p class="text-slate-600 mt-3.5 text-sm leading-relaxed">No. Only the GSTR-2B Importer is bound to your registered and locked client GSTINs. Premium tools—GSTR-1 JSON Cleaner, Excel &amp; PDF Bank Statement Injector, Day-Wise Cash &amp; URD/UPI Sales Generator, and Item-Wise Purchase Importer (JSON &amp; PDF)—can be used for any Tally company once unlocked by your plan.</p>
+                </details>
+
+                <details class="group border border-slate-200 rounded-2xl p-5 bg-slate-50">
+                    <summary class="flex justify-between items-center font-bold text-slate-900 cursor-pointer list-none text-sm sm:text-base">
+                        <span>Does the GSTR-2B Importer import Debit Notes or Credit Notes?</span>
+                        <span class="text-blue-600 transition-transform group-open:rotate-180 ml-4">▼</span>
+                    </summary>
+                    <p class="text-slate-600 mt-3.5 text-sm leading-relaxed">Currently, the GSTR-2B module imports Purchase vouchers only and does not import Debit Notes or Credit Notes.</p>
+                </details>
+
+                <details class="group border border-slate-200 rounded-2xl p-5 bg-slate-50">
+                    <summary class="flex justify-between items-center font-bold text-slate-900 cursor-pointer list-none text-sm sm:text-base">
+                        <span>Can I change a registered client GSTIN later?</span>
+                        <span class="text-blue-600 transition-transform group-open:rotate-180 ml-4">▼</span>
+                    </summary>
+                    <p class="text-slate-600 mt-3.5 text-sm leading-relaxed">No. Once a client GSTIN is registered and locked in your license slot, the selection is permanent. Always verify the GSTIN before locking it, and take a Tally backup before importing data.</p>
+                </details>
+
+                <details class="group border border-slate-200 rounded-2xl p-5 bg-slate-50">
+                    <summary class="flex justify-between items-center font-bold text-slate-900 cursor-pointer list-none text-sm sm:text-base">
+                        <span>What is the starting price, and are future tools included?</span>
+                        <span class="text-blue-600 transition-transform group-open:rotate-180 ml-4">▼</span>
+                    </summary>
+                    <p class="text-slate-600 mt-3.5 text-sm leading-relaxed">Plans start at ₹299 per year. All future premium automation updates and tools are included for active paid subscribers within their plan tier.</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="bg-gradient-to-r from-blue-600 to-indigo-700 py-16">
+        <div class="max-w-4xl mx-auto px-4 text-center">
+            <h2 class="text-3xl md:text-4xl font-extrabold text-white mb-5">Stop typing. Start syncing.</h2>
+            <p class="text-blue-100 text-base sm:text-lg mb-8">Join Indian tax professionals saving hours of manual Tally entry every week with live-verified imports.</p>
+            <a href="App" class="inline-block bg-white text-blue-700 font-extrabold px-8 py-4 rounded-xl shadow-lg hover:scale-105 transition-transform">Create Your Free Account</a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div class="col-span-1 md:col-span-2">
+                <span class="text-2xl font-extrabold text-white mb-3 block">Sync<span class="text-teal-500">GST</span></span>
+                <p class="mb-4 max-w-sm text-sm">Simplifying GST, PDF bank statements, item-wise purchases, and B2C sales automation for Tally ERP 9 &amp; Prime.</p>
+            </div>
+            <div>
+                <h4 class="text-white font-bold mb-4 text-sm">Quick Links</h4>
+                <ul class="space-y-2 text-sm">
+                    <li><a href="pricing.html" class="hover:text-white transition-colors">Pricing</a></li>
+                    <li><a href="about-us.html" class="hover:text-white transition-colors">About Us</a></li>
+                    <li><a href="contact.html" class="hover:text-white transition-colors">Contact</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-bold mb-4 text-sm">Legal</h4>
+                <ul class="space-y-2 text-sm">
+                    <li><a href="terms.html" class="hover:text-white transition-colors">Terms &amp; Conditions</a></li>
+                    <li><a href="privacy.html" class="hover:text-white transition-colors">Privacy Policy</a></li>
+                    <li><a href="refund.html" class="hover:text-white transition-colors">Refund Policy</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-8 border-t border-slate-800 text-sm text-center md:text-left">
+            &copy; 2026 Sync GST. All rights reserved.
+        </div>
+    </footer>
+
+    <!-- Interactive Showcase & Nav Script -->
+    <script>
+        function toggleMobileNav() {
+            const nav = document.getElementById('mobileNav');
+            if (nav) nav.classList.toggle('hidden');
+        }
+
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const dots = document.querySelectorAll('.slider-dot');
+        const stages = document.querySelectorAll('.stage-panel');
+        const mockNav0 = document.getElementById('mockNav0');
+        const mockNavTools = document.getElementById('mockNavTools');
+        let slideInterval;
+
+        function showSlide(index) {
+            slides.forEach((slide, i) => {
+                if (i === index) {
+                    slide.classList.remove('opacity-0', 'z-0', 'pointer-events-none');
+                    slide.classList.add('opacity-100', 'z-10', 'pointer-events-auto');
+                } else {
+                    slide.classList.remove('opacity-100', 'z-10', 'pointer-events-auto');
+                    slide.classList.add('opacity-0', 'z-0', 'pointer-events-none');
+                }
+            });
+
+            dots.forEach((dot, i) => {
+                if (i === index) {
+                    dot.className = 'slider-dot text-[11px] font-bold py-2 px-2 rounded-xl bg-white text-blue-700 shadow-sm transition-all';
+                } else {
+                    dot.className = 'slider-dot text-[11px] font-bold py-2 px-2 rounded-xl bg-white/15 text-white hover:bg-white/25 transition-all';
+                }
+            });
+
+            stages.forEach((panel, i) => {
+                if (i === index) {
+                    panel.classList.remove('hidden');
+                    panel.classList.add('block');
+                } else {
+                    panel.classList.add('hidden');
+                    panel.classList.remove('block');
+                }
+            });
+
+            if (mockNav0 && mockNavTools) {
+                if (index === 0) {
+                    mockNav0.className = 'px-2.5 py-2 rounded-lg bg-indigo-600 text-white transition-all';
+                    mockNavTools.className = 'px-2.5 py-2 rounded-lg text-slate-600 transition-all';
+                } else {
+                    mockNav0.className = 'px-2.5 py-2 rounded-lg text-slate-600 transition-all';
+                    mockNavTools.className = 'px-2.5 py-2 rounded-lg bg-indigo-600 text-white transition-all';
+                }
+            }
+
+            currentSlide = index;
+            resetInterval();
+        }
+
+        function nextSlide() {
+            showSlide((currentSlide + 1) % slides.length);
+        }
+
+        function resetInterval() {
+            clearInterval(slideInterval);
+            slideInterval = setInterval(nextSlide, 5500);
+        }
+
+        if (slides.length > 0) {
+            resetInterval();
+        }
+    </script>
+</body>
+</html>
